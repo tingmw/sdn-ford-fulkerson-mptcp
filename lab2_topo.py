@@ -53,31 +53,37 @@ def run():
     h1.cmd('ifconfig h1-eth2 10.0.0.3 netmask 255.255.255.0')
     h2.cmd('ifconfig h2-eth0 10.0.0.4 netmask 255.255.255.0')
 
-	## [optional] optimized
-    '''
-	h1.cmd('sysctl -w net.ipv4.conf.all.arp_announce=2')
+    h1.cmd('ifconfig h1-eth1:0 10.0.0.5 netmask 255.255.255.0')
+    
+    h1.cmd('sysctl -w net.ipv4.conf.all.arp_announce=2')
     h1.cmd('sysctl -w net.ipv4.conf.all.arp_ignore=1')
     h1.cmd('sysctl -w net.ipv4.conf.all.rp_filter=2')
     h2.cmd('sysctl -w net.ipv4.conf.all.rp_filter=2')
-    '''
+    
 
     # Set h1 MPTCP
     print('Configure MPTCP on h1')
-    h1.cmd('ip mptcp limits set subflow 3')
+    h1.cmd('ip mptcp limits set subflow 4')
     h1.cmd('ip mptcp endpoint add 10.0.0.2 dev h1-eth1 subflow')
     h1.cmd('ip mptcp endpoint add 10.0.0.3 dev h1-eth2 subflow')
+    
+    h1.cmd('ip mptcp endpoint add 10.0.0.5 dev h1-eth1 subflow')
 
     # Set h2 MPTCP
     print('Configure MPTCP on h2')
-    h2.cmd('ip mptcp limits set subflow 3')
-    h2.cmd('ip mptcp limits set add_addr_accepted 3')
+    h2.cmd('ip mptcp limits set subflow 4')
+    h2.cmd('ip mptcp limits set add_addr_accepted 4')
 
     ## set routing policy & routing table
     # set the relationship betw src IP & table num
     h1.cmd('ip rule add from 10.0.0.1 table 1')
     h1.cmd('ip rule add from 10.0.0.2 table 2')
     h1.cmd('ip rule add from 10.0.0.3 table 3')
-
+#####
+    h1.cmd('ip rule add from 10.0.0.5 table 4')
+    h1.cmd('ip route add 10.0.0.0/24 dev h1-eth1 scope link table 4')
+    h1.cmd('ip route add default via 10.0.0.5 dev h1-eth1 table 4')
+#####
     # set the sending rule (des IP -> ouput port)
     h1.cmd('ip route add 10.0.0.0/24 dev h1-eth0 scope link table 1')
     h1.cmd('ip route add 10.0.0.0/24 dev h1-eth1 scope link table 2')
